@@ -420,14 +420,14 @@
         <p class="eyebrow" data-hero>Rotem Ezra · Robotics project</p>
         <h1 id="hero-title" data-hero>Scrub</h1>
         <p class="lede" data-hero>An autonomous tidying robot: socks to the laundry basket, toys to the toy box. Built in stages, each layer working before the next.</p>
-        <p class="now" data-hero><b>Now</b> · Scrub measures its own turns and distance with the wheel encoders and runs its first autonomous patrols on the floor. Drive PCB and arm parts ordered.</p>
+        <p class="now" data-hero><b>Now</b> · Scrub measures its own turns and distance with the wheel encoders and runs its first autonomous patrols on the floor. The SO-101 arm is built and calibrated and did its first pick-and-place on the table, not on Scrub yet. Drive PCB ordered.</p>
         <div class="cta" data-hero><a class="btn" href="#log">Read the build log</a></div>
       </div>
       <div class="stack-sticky">
       <div class="stack-stage" data-hero>
         <figure class="stack-visual">
-          <div class="canvas3d" role="img" aria-label="3D model of the robot that assembles layer by layer and turns as you scroll: tracked chassis, drive electronics, acrylic deck, Jetson with camera, and the planned SO-101 arm at the front"></div>
-          <svg viewBox="0 0 640 420" role="img" aria-label="Side-view illustration of the robot built up in five layers: the tracked chassis with a gear motor at the rear, the drive electronics, the acrylic deck on brass standoffs, the Jetson with the camera at the front, and the planned SO-101 arm drawn dashed">
+          <div class="canvas3d" role="img" aria-label="3D model of the robot that assembles layer by layer and turns as you scroll: tracked chassis, drive electronics, acrylic deck, Jetson with camera, and the SO-101 arm where it will be mounted at the front"></div>
+          <svg viewBox="0 0 640 420" role="img" aria-label="Side-view illustration of the robot built up in five layers: the tracked chassis with a gear motor at the rear, the drive electronics, the acrylic deck on brass standoffs, the Jetson with the camera at the front, and the SO-101 arm, not mounted yet, drawn dashed">
             <defs>
               <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E1E3E6"/><stop offset=".55" stop-color="#8C8F95"/><stop offset="1" stop-color="#C4C6CA"/></linearGradient>
               <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A37A33"/><stop offset=".5" stop-color="#E6C67E"/><stop offset="1" stop-color="#A37A33"/></linearGradient>
@@ -490,7 +490,7 @@
               <circle cx="300" cy="20" r="8"/>
             </g>
           </svg>
-          <ul class="stack-legend" aria-hidden="true"><li><i></i>Built</li><li><i class="todo"></i>SO-101 arm: ordered, shown for illustration</li></ul>
+          <ul class="stack-legend" aria-hidden="true"><li><i></i>Built</li><li><i class="todo"></i>SO-101 arm: built, not mounted yet, shown for illustration</li></ul>
         </figure>
       </div>
       <div class="stack-steps" data-hero>
@@ -501,7 +501,7 @@
             <li data-step="1"><span class="num">02</span><div><h3>Drive electronics <span class="tag">done</span></h3><div class="desc"><p>ESP32 + L298N, driven by the Jetson over USB serial, encoder odometry. Custom PCB designed and ordered.</p></div></div></li>
             <li data-step="2"><span class="num">03</span><div><h3>Compute deck <span class="tag">done</span></h3><div class="desc"><p>Clear acrylic deck on brass standoffs, L298N underneath.</p></div></div></li>
             <li data-step="3"><span class="num">04</span><div><h3>Jetson and vision <span class="tag">in progress</span></h3><div class="desc"><p>Jetson Orin Nano, IMX219 camera, YOLO detectors in TensorRT, first autonomous patrols.</p></div></div></li>
-            <li data-step="4"><span class="num">05</span><div><h3>SO-101 arm <span class="tag">ordered</span></h3><div class="desc"><p>Servos and controller ordered. Frame to be 3D-printed.</p></div></div></li>
+            <li data-step="4"><span class="num">05</span><div><h3>SO-101 arm <span class="tag">in progress</span></h3><div class="desc"><p>Built and calibrated, first pick-and-place on the table. Not mounted yet.</p></div></div></li>
           </ol>
       </div>
       </div>
@@ -517,7 +517,7 @@
     <div class="wrap">
       <div class="head" data-reveal>
         <p class="eyebrow">Build log</p>
-        <h2>Seven posts so far.</h2>
+        <h2>Eight posts so far.</h2>
       </div>
 
       <article class="entry post">
@@ -687,6 +687,36 @@
           </details>
         </div>
       </article>
+      <article class="entry post">
+        <div class="media-col" data-reveal>
+          <div class="media" data-media>
+            <video src="media/10-arm-build.mp4" poster="media/10-arm-build-poster.jpg" muted loop playsinline autoplay aria-label="Overhead view of hands assembling the arm's printed base and first servo on a desk mat, with the other printed parts and servo boxes around"></video>
+          </div>
+          <div class="thumbs">
+            <img src="media/10-arm-parts.jpg" alt="3D-printed black SO-101 arm parts laid out on a desk mat next to six boxed Feetech servos" loading="lazy">
+            <img src="media/10-arm-assembled.jpg" style="object-position: 50% 22%" alt="The assembled black SO-101 arm standing on its base, gripper pointing forward, servo cables running along each link" loading="lazy">
+          </div>
+        </div>
+        <div data-reveal>
+          <div class="step">08 · The arm</div>
+          <h3>Building and calibrating the SO-101 arm</h3>
+          <p class="lead">Printed parts and six servos became an arm. It is calibrated, solves its own moves, and did its first pick-and-place on the table. It is not mounted on Scrub yet.</p>
+          <details class="more">
+            <summary>Read more</summary>
+            <ul>
+              <li>SO-101 follower arm: 6 × Feetech STS3215 servos on one daisy-chained bus, 12 V, a Waveshare bus adapter over USB</li>
+              <li>Every servo ships with ID 1, so on one chain their replies collide. I gave each one its own ID by adding them to the chain one at a time</li>
+              <li>Joint limits found by the motors themselves: each joint creeps slowly with a torque limit until it stalls, then the limit is stored in the servo with a safety margin. By hand the 1:345 gearing was too stiff to turn</li>
+              <li>Zero pose matched to the official 3D model (URDF) by posing the arm by hand. Inverse kinematics then turns a point on the table into joint angles</li>
+              <li>Checked with a ruler: the gripper tip landed where the model said, about 16 cm in front and 8 cm above the table</li>
+              <li>First pick-and-place: grab an object, lift it, put it down to the right. The gripper holds with limited torque</li>
+            </ul>
+            <p class="fix"><span>Problem</span>In the first test before calibration, the elbow jumped about 190°.<span>Fix</span>Its range crossed the point where the position reading wraps from 4095 to 0. Calibration moved each joint's middle to the centre of the reading, so no range crosses it. No damage.</p>
+            <p class="fix"><span>Problem</span>During a fast demo the arm, not clamped down, threw itself off the table.<span>Fix</span>The servos and calibration survived. Now the base is clamped, every move is checked in the model before it runs (limits, height above the table, speed), and the arm stops if a joint can't follow its path.</p>
+            <p class="fix"><span>Next</span>Mount it on Scrub, redo the limits that the table set (the deck and floor will set them there), then pick up what the camera finds.</p>
+          </details>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -696,11 +726,11 @@
       <div class="head" data-reveal>
         <p class="eyebrow">Architecture</p>
         <h2>Two controllers, linked over USB.</h2>
-        <p class="intro">The ESP32 drives the motors and the Jetson sees and decides. Dashed = ordered, not built yet.</p>
+        <p class="intro">The ESP32 drives the motors and the Jetson sees and decides. Dashed = ordered, or not on the robot yet.</p>
       </div>
       <div class="arch">
         <div class="diagram" data-reveal>
-          <svg viewBox="0 0 440 320" role="img" aria-label="Block diagram. Built: IMX219 camera into the Jetson Orin Nano over CSI, Jetson to ESP32 over USB serial, ESP32 to the motor drivers (L298N now, custom PCB ordered) and two motors, with encoder feedback back to the ESP32. Ordered: the SO-101 arm and the 3S LiPo battery.">
+          <svg viewBox="0 0 440 320" role="img" aria-label="Block diagram. Built: IMX219 camera into the Jetson Orin Nano over CSI, Jetson to ESP32 over USB serial, ESP32 to the motor drivers (L298N now, custom PCB ordered) and two motors, with encoder feedback back to the ESP32. Not on the robot yet: the SO-101 arm (built, tested on a table) and the 3S LiPo battery (ordered).">
             <rect class="box" x="20" y="20" width="110" height="46" rx="8"/>
             <text x="75" y="48" text-anchor="middle" font-size="13">IMX219 camera</text>
             <rect class="box brain" x="165" y="12" width="130" height="62" rx="8"/>
@@ -708,7 +738,7 @@
             <text x="230" y="58" text-anchor="middle" class="lbl">YOLO, TensorRT</text>
             <rect class="box todo" x="320" y="20" width="100" height="46" rx="8"/>
             <text x="370" y="40" text-anchor="middle" font-size="13">SO-101 arm</text>
-            <text x="370" y="56" text-anchor="middle" class="lbl">ordered</text>
+            <text x="370" y="56" text-anchor="middle" class="lbl">built, not mounted</text>
             <rect class="box" x="165" y="130" width="130" height="50" rx="8"/>
             <text x="230" y="160" text-anchor="middle" font-size="14" font-weight="600">ESP32</text>
             <rect class="box" x="165" y="230" width="130" height="46" rx="8"/>
@@ -735,7 +765,7 @@
           </svg>
           <ul class="legend">
             <li><i></i>Built</li>
-            <li><i class="todo"></i>Designed or ordered, not built yet</li>
+            <li><i class="todo"></i>Ordered, or not on the robot yet</li>
           </ul>
         </div>
         <dl class="spec">
@@ -746,7 +776,7 @@
           <div data-reveal><dt>Chassis</dt><dd>TS100 tracked kit, two encoder motors</dd></div>
           <div data-reveal><dt>Manual</dt><dd>PS5 controller over Bluetooth</dd></div>
           <div data-reveal><dt>Power</dt><dd>12 V supply, 3S LiPo <span class="tag">ordered</span></dd></div>
-          <div data-reveal><dt>Arm</dt><dd>SO-101, 6 × STS3215 servos <span class="tag">ordered</span></dd></div>
+          <div data-reveal><dt>Arm</dt><dd>SO-101, 6 × STS3215 servos, inverse kinematics from the URDF <span class="tag">not mounted</span></dd></div>
         </dl>
       </div>
     </div>
@@ -763,7 +793,7 @@
         <li><b>Vision</b> Fine-tune on floor-level frames from the robot's own camera, so it finds toys without false alarms.</li>
         <li><b>Motion</b> Fix the turn-back error the phone camera caught, then patrols that visit each object and come back.</li>
         <li><b>Drive and power</b> PCB arrives: new firmware, first power-up, then battery.</li>
-        <li><b>Arm</b> Print and mount the SO-101, then detect, drive, pick, place.</li>
+        <li><b>Arm</b> Mount the SO-101 on Scrub, then detect, drive, pick, place.</li>
       </ol>
     </div>
   </section>
