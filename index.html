@@ -10,14 +10,14 @@
 <meta property="og:url" content="https://rotemezra24.github.io/">
 <meta property="og:title" content="Scrub · Rotem Ezra">
 <meta property="og:description" content="Engineering build log of Scrub, an autonomous tracked robot that tidies a room: ESP32 drive, NVIDIA Jetson Orin Nano vision with a custom-trained detector, and a custom drive PCB.">
-<meta property="og:image" content="https://rotemezra24.github.io/media/og-scrub.jpg">
-<meta property="og:image:width" content="1050">
-<meta property="og:image:height" content="1400">
+<meta property="og:image" content="https://rotemezra24.github.io/media/og-scrub-wide.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Scrub from the side: black tracked robot with the SO-101 arm mounted at the front, gripper open, and the Jetson on a raised deck at the back">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
 <script>
   document.documentElement.classList.add('js');
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
@@ -221,6 +221,12 @@
   .arch { display: grid; grid-template-columns: 7fr 5fr; gap: 1.25rem; align-items: stretch; }
   .diagram { background: var(--panel); border-radius: 28px; padding: 2rem; overflow-x: auto; }
   .diagram svg { width: 100%; min-width: 420px; height: auto; }
+  .diagram svg.v { display: none; }
+  @media (max-width: 600px) {
+    .diagram { padding: 1.25rem; }
+    .diagram svg.h { display: none; }
+    .diagram svg.v { display: block; min-width: 0; max-width: 340px; margin: 0 auto; }
+  }
   .diagram text { font-family: "Inter", sans-serif; fill: var(--ink); }
   .diagram .box { fill: var(--page); stroke: var(--ink); stroke-width: 1.5; }
   .diagram .box.brain { stroke: var(--accent); stroke-width: 2; }
@@ -390,6 +396,122 @@
     .nav .name { font-size: 0.95rem; }
     .nav ul a.pill { padding: 0.3rem 0.7rem; }
   }
+
+  /* =========================================================
+     Design v2: solder mask, copper and an expanded grotesk.
+     The palette comes from Scrub's own drive PCB.
+     ========================================================= */
+  :root {
+    --page: #F2F3EF; --ink: #15201B; --muted: #56635C; --panel: #E5E9E3; --line: #CDD4CC;
+    --accent: #1B6A48; --accent-hover: #0F4A31;
+    --cu: #B8652A; --cu-lite: #E39A5B;
+    --band: #0E3326; --band-ink: #EEF3EE; --band-muted: #A7BCB1; --band-panel: #154535; --band-line: #2A5C48;
+    --band-accent: #E39A5B;
+    --wide: "wdth" 125; --narrow: "wdth" 100;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0E1511; --ink: #E7ECE8; --muted: #9AA9A0; --panel: #17211C; --line: #2B3A32;
+      --accent: #74C99F; --accent-hover: #A2DDBE; --cu: #E39A5B;
+      --band: #0B2A1F; --band-panel: #13402F;
+    }
+  }
+  body { font-family: "Archivo", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-variation-settings: var(--narrow); font-size: 1.0625rem; line-height: 1.62; }
+  h1, h2, h3 { font-variation-settings: var(--wide); font-weight: 650; letter-spacing: -0.012em; line-height: 1.08; }
+  h2 { font-size: clamp(2rem, 4.4vw, 3.2rem); }
+  .diagram text, .tabs button, .mini button, .disc button { font-family: "Archivo", sans-serif; }
+  a:focus-visible, button:focus-visible { outline-color: var(--cu); border-radius: 3px; }
+  .band a:focus-visible, .band button:focus-visible, .nav a:focus-visible { outline-color: var(--cu-lite); }
+
+  /* Navigation: a quiet paper strip, no glass */
+  .nav, .nav { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
+  .nav .name { color: var(--ink); font-variation-settings: var(--wide); font-weight: 700; letter-spacing: 0; }
+  .nav ul a { color: var(--muted); font-size: 0.9rem; }
+  .nav ul a:hover { color: var(--ink); }
+  .nav ul a.pill, .nav ul a.pill:hover { background: none; color: var(--ink); padding: 0.8rem 0; border-radius: 0; font-weight: 600;
+    text-decoration: underline; text-decoration-color: var(--cu); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .progress { background: var(--cu); }
+
+  /* Hero: Scrub on a solder-mask board, with a perfboard grid */
+  .band { background-color: var(--band); }
+  .stack { background-image: radial-gradient(circle, rgba(238,243,238,0.075) 1px, transparent 1.4px); background-size: 24px 24px; background-position: 12px 12px; }
+  .stack .eyebrow { color: var(--band-muted); font-weight: 500; font-size: 1rem; }
+  .stack h1 { font-size: clamp(4rem, 10vw, 8rem); font-weight: 800; letter-spacing: -0.02em; line-height: 0.88; margin: 0.25rem 0 0.4rem; }
+  .stack .lede { color: var(--band-ink); opacity: 0.86; font-size: 1.1rem; }
+  .stack .now { border-left: 2px solid var(--cu-lite); color: var(--band-muted); }
+  .stack .now b { color: var(--cu-lite); }
+  .btn, .btn:hover { border-radius: 4px; box-shadow: none; transform: none; }
+  .btn { background: var(--band-ink); color: var(--band); font-weight: 600; min-height: 48px; padding: 0 1.4rem; font-size: 1rem; }
+  .btn:hover { background: var(--cu-lite); color: var(--band); }
+  .stack-list li { border-radius: 6px; }
+  .stack.pinned .stack-list li.active { background: var(--band-panel); box-shadow: inset 2px 0 0 var(--cu-lite); }
+  .stack-list .num { color: var(--band-muted); }
+  .tag, .band .tag { text-transform: none; letter-spacing: 0; font-size: 0.8rem; font-weight: 500; color: var(--cu-lite); font-variation-settings: var(--narrow); }
+  .stack-bar span, .rail-fill { background: var(--cu-lite); }
+  .rail-dot { box-shadow: 0 0 10px rgba(227,154,91,0.9); }
+  .rail-label { text-transform: none; letter-spacing: 0.12em; font-weight: 500; font-size: 0.72rem; }
+  .stack.pinned .part.active { filter: drop-shadow(0 0 14px rgba(227,154,91,0.45)); }
+  .stack.pinned .step-dots li.active { border-top-color: var(--cu-lite); }
+  .stack.pinned .step-dots li.done { border-top-color: rgba(227,154,91,0.45); }
+
+  /* Section heads: a heavy rule like a drawing's title block */
+  .head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: 1rem 3rem; align-items: end;
+          border-top: 3px solid var(--ink); padding-top: 1.4rem; margin-bottom: 3.5rem; }
+  .head .intro { margin: 0; font-size: 1.05rem; color: var(--muted); }
+  section { padding: 6.5rem 0; }
+  .log { padding-top: 6.5rem; }
+
+  /* Build log */
+  .entry { gap: 3.5rem; padding: 3.25rem 0; }
+  .media { border-radius: 10px; }
+  .thumbs img { border-radius: 8px; }
+  .step { display: flex; align-items: baseline; gap: 0.8rem; color: var(--muted); font-weight: 500; font-size: 0.95rem; margin-bottom: 0.9rem; }
+  .step .n { font-variation-settings: var(--wide); font-weight: 300; font-size: 2.6rem; line-height: 1; color: var(--cu); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .entry h3 { font-size: clamp(1.5rem, 2.4vw, 1.95rem); }
+  .entry .lead { font-size: 1.08rem; }
+  details.more summary { color: var(--accent); }
+  .fix { background: none; border-radius: 0; border-left: 2px solid var(--cu); padding: 0.15rem 0 0.15rem 1rem; }
+  .fix span { text-transform: none; letter-spacing: 0; font-size: 0.85rem; color: var(--ink); }
+  .media-card { border-radius: 10px; }
+  .mc-title { text-transform: none; letter-spacing: 0; font-size: 0.95rem; color: var(--cu-lite); }
+  .mc-table .good { color: #8FD4AE; }
+
+  /* Architecture: the spec list reads like a datasheet */
+  .diagram { border-radius: 10px; }
+  .diagram .box.brain { stroke: var(--cu); }
+  dl.spec { display: block; border-top: 1px solid var(--ink); align-self: start; }
+  dl.spec div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; background: none; border-radius: 0; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+  dl.spec dt { font-size: 0.92rem; color: var(--ink); margin: 0; }
+  dl.spec dd { color: var(--muted); }
+
+  /* What comes next */
+  .next-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 3rem; }
+  .next-list li { background: none; border-radius: 0; padding: 1rem 0 0; border-top: 1px solid var(--ink); }
+  .next-list li::before { font-variation-settings: var(--wide); font-weight: 300; font-size: 1.9rem; line-height: 1; color: var(--cu); margin-bottom: 0.7rem; }
+  .next-list b { font-variation-settings: var(--wide); font-weight: 650; }
+
+  /* Footer: back on the board */
+  footer { background: var(--band); color: var(--band-muted); }
+  .foot-grid { border-bottom-color: var(--band-line); }
+  .foot-grid h2 { color: var(--band-ink); font-variation-settings: var(--wide); }
+  .foot-grid a { color: var(--band-ink); }
+  .foot-grid a:hover { color: var(--cu-lite); }
+
+  /* No scroll-in fades: content is simply there */
+  .motion [data-reveal] { opacity: 1; }
+
+  @media (max-width: 820px) {
+    .head { grid-template-columns: 1fr; }
+    .next-list { grid-template-columns: 1fr; }
+    section, .log { padding: 4.5rem 0; }
+  }
+  @media (max-width: 900px) {
+    .stack-copy { padding-right: 1.5rem; }
+  }
+  @media (max-width: 520px) {
+    dl.spec div { grid-template-columns: 5.5rem minmax(0, 1fr); }
+    .step .n { font-size: 2.2rem; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
     .card:hover, .btn:hover { transform: none; }
@@ -417,10 +539,10 @@
   <section class="band stack" id="stack" aria-labelledby="hero-title">
     <div class="wrap stack-grid">
       <div class="stack-copy">
-        <p class="eyebrow" data-hero>Rotem Ezra · Robotics project</p>
+        <p class="eyebrow" data-hero>A robotics project by Rotem Ezra, electrical engineer</p>
         <h1 id="hero-title" data-hero>Scrub</h1>
         <p class="lede" data-hero>An autonomous tidying robot: socks to the laundry basket, toys to the toy box. Built in stages, each layer working before the next.</p>
-        <p class="now" data-hero><b>Now</b> · Scrub runs on its own battery and drive PCB, with the arm mounted at the front. A policy trained by imitation learning picks a sock off the floor. Next: a more reliable approach to the sock, then carrying it to the laundry basket.</p>
+        <p class="now" data-hero><b>Now:</b> Scrub runs on its own battery and drive PCB, with the arm mounted at the front. A policy trained by imitation learning picks a sock off the floor. Next: a more reliable approach to the sock, then carrying it to the laundry basket.</p>
         <div class="cta" data-hero><a class="btn" href="#log">Read the build log</a></div>
       </div>
       <div class="stack-sticky">
@@ -516,8 +638,8 @@
   <section id="log" class="log">
     <div class="wrap">
       <div class="head" data-reveal>
-        <p class="eyebrow">Build log</p>
-        <h2>Ten posts so far.</h2>
+        <h2>Build log</h2>
+        <p class="intro">Ten posts so far, oldest first.</p>
       </div>
 
       <article class="entry post">
@@ -531,7 +653,7 @@
           </div>
         </div>
         <div data-reveal>
-          <div class="step">01 · Drive base</div>
+          <div class="step"><span class="n">01</span>Drive base</div>
           <h3>A microcontroller for the motors, a computer for the thinking</h3>
           <p class="lead">An ESP32 drives the tracks. The Jetson only sends speed commands.</p>
           <details class="more">
@@ -553,7 +675,7 @@
           <img src="media/04-jetson-camera.jpg" alt="Jetson Orin Nano with fan on a clear acrylic deck on brass standoffs, IMX219 camera in a clear holder at the front, ESP32 on a green screw-terminal board" loading="lazy">
         </div>
         <div data-reveal>
-          <div class="step">02 · Jetson and camera</div>
+          <div class="step"><span class="n">02</span>Jetson and camera</div>
           <h3>Getting the first detections on the robot</h3>
           <p class="lead">Jetson Orin Nano and an IMX219 camera, running YOLO on the live feed.</p>
           <details class="more">
@@ -583,7 +705,7 @@
           </div>
         </div>
         <div data-reveal>
-          <div class="step">03 · Vision, part 1</div>
+          <div class="step"><span class="n">03</span>Vision, part 1</div>
           <h3>Off-the-shelf detectors don't know what a sock is</h3>
           <p class="lead">Ready-made models found the objects but named the socks wrong.</p>
           <details class="more">
@@ -602,7 +724,7 @@
           <img src="media/07-qwen-labels.jpg" alt="Robot camera frame with coloured boxes: two white socks labelled sock, a toy car labelled toy, and one extra wrong sock box over the car" loading="lazy">
         </div>
         <div data-reveal>
-          <div class="step">04 · Vision, part 2</div>
+          <div class="step"><span class="n">04</span>Vision, part 2</div>
           <h3>A vision-language model on 8 GB: from 44 s to 4.5 s</h3>
           <p class="lead">Qwen2.5-VL named every test crop right, but slowly.</p>
           <details class="more">
@@ -628,7 +750,7 @@
           </div>
         </div>
         <div data-reveal>
-          <div class="step">05 · Vision, part 3</div>
+          <div class="step"><span class="n">05</span>Vision, part 3</div>
           <h3>Training my own detector, and a rule about people</h3>
           <p class="lead">A YOLO11s trained in the cloud, running on the Jetson in TensorRT without PyTorch.</p>
           <details class="more">
@@ -648,7 +770,7 @@
           <video src="media/05-pcb-spin.mp4" poster="media/05-pcb-spin-poster.jpg" muted loop playsinline autoplay aria-label="3D render of the drive board turning in place: ESP32 dev board in two socket rows, two green six-way screw terminals, yellow XT60 battery connector"></video>
         </div>
         <div data-reveal>
-          <div class="step">06 · Drive PCB</div>
+          <div class="step"><span class="n">06</span>Drive PCB</div>
           <h3>Designing my own drive PCB</h3>
           <p class="lead">I designed a custom PCB around the robot's exact requirements and sent it to manufacturing. The video is a 3D render of my design.</p>
           <details class="more">
@@ -669,7 +791,7 @@
           <video src="media/09-patrol.mp4" poster="media/09-patrol-poster.jpg" muted loop playsinline autoplay aria-label="Robot camera view at floor height during a patrol, shown at double speed: the view turns across the room, green boxes mark possible toys, and a status bar shows the mission step, position and heading from the encoders"></video>
         </div>
         <div data-reveal>
-          <div class="step">07 · Encoders and first missions</div>
+          <div class="step"><span class="n">07</span>Encoders and first missions</div>
           <h3>Teaching Scrub to measure its own moves</h3>
           <p class="lead">The wheel encoders now tell the Jetson how far Scrub turned and drove, and it runs its first patrols on the floor. The video is a patrol at double speed.</p>
           <details class="more">
@@ -698,7 +820,7 @@
           </div>
         </div>
         <div data-reveal>
-          <div class="step">08 · The arm</div>
+          <div class="step"><span class="n">08</span>The arm</div>
           <h3>Building and calibrating the SO-101 arm</h3>
           <p class="lead">Printed parts and six servos became an arm. It is calibrated, solves its own moves, and did its first pick-and-place on the table. It is not mounted on Scrub yet.</p>
           <details class="more">
@@ -723,7 +845,7 @@
           <img src="media/11-scrub-side.jpg" alt="Scrub from the side on a wooden stool: tracked chassis, the black SO-101 arm mounted at the front with its gripper open, the Jetson on a raised deck at the back and the battery underneath" loading="lazy">
         </div>
         <div data-reveal>
-          <div class="step">09 · One robot</div>
+          <div class="step"><span class="n">09</span>One robot</div>
           <h3>Battery, my own PCB, and the arm on the robot</h3>
           <p class="lead">Scrub now runs on its own battery and drive board, and the arm sits on the front of the deck. Its first job: pick a sock off the floor.</p>
           <details class="more">
@@ -753,7 +875,7 @@
           </div>
         </div>
         <div data-reveal>
-          <div class="step">10 · Imitation learning</div>
+          <div class="step"><span class="n">10</span>Imitation learning</div>
           <h3>Teaching the arm by example, then letting Scrub collect its own examples</h3>
           <p class="lead">A neural network learned to pick up a sock from recorded demonstrations. When Scrub stopped in front of the sock, it lifted it in 13 of 14 grasps.</p>
           <details class="more">
@@ -780,13 +902,12 @@
   <section id="system">
     <div class="wrap">
       <div class="head" data-reveal>
-        <p class="eyebrow">Architecture</p>
         <h2>Two controllers, linked over USB.</h2>
         <p class="intro">The ESP32 drives the motors and the Jetson sees, decides and moves the arm.</p>
       </div>
       <div class="arch">
         <div class="diagram" data-reveal>
-          <svg viewBox="0 0 440 320" role="img" aria-label="Block diagram. Built: IMX219 camera into the Jetson Orin Nano over CSI, Jetson to ESP32 over USB serial, ESP32 on my own drive PCB with two DRV8874 motor drivers and two motors, with encoder feedback back to the ESP32. The Jetson drives the SO-101 arm over a USB servo bus. A 3S LiPo powers the drive board, the arm and the Jetson.">
+          <svg class="h" viewBox="0 0 440 320" role="img" aria-label="Block diagram. Built: IMX219 camera into the Jetson Orin Nano over CSI, Jetson to ESP32 over USB serial, ESP32 on my own drive PCB with two DRV8874 motor drivers and two motors, with encoder feedback back to the ESP32. The Jetson drives the SO-101 arm over a USB servo bus. A 3S LiPo powers the drive board, the arm and the Jetson.">
             <rect class="box" x="20" y="20" width="110" height="46" rx="8"/>
             <text x="75" y="48" text-anchor="middle" font-size="13">IMX219 camera</text>
             <rect class="box brain" x="165" y="12" width="130" height="62" rx="8"/>
@@ -819,6 +940,40 @@
             <path class="wire" d="M370 230 V215 H280 V180"/>
             <path class="wire" d="M130 170 H148 V243 H165"/>
           </svg>
+          <!-- Same diagram stacked vertically for phones -->
+          <svg class="v" viewBox="0 0 320 518" role="img" aria-label="Block diagram. Built: IMX219 camera into the Jetson Orin Nano over CSI, Jetson to ESP32 over USB serial, ESP32 on my own drive PCB with two DRV8874 motor drivers and two motors, with encoder feedback back to the ESP32. The Jetson drives the SO-101 arm over a USB servo bus. A 3S LiPo powers the drive board.">
+            <rect class="box" x="10" y="10" width="130" height="46" rx="8"/>
+            <text x="75" y="38" text-anchor="middle" font-size="13">IMX219 camera</text>
+            <rect class="box" x="180" y="10" width="130" height="46" rx="8"/>
+            <text x="245" y="30" text-anchor="middle" font-size="13">SO-101 arm</text>
+            <text x="245" y="46" text-anchor="middle" class="lbl">USB servo bus</text>
+            <rect class="box brain" x="85" y="96" width="150" height="62" rx="8"/>
+            <text x="160" y="124" text-anchor="middle" font-size="14" font-weight="600">Jetson Orin Nano</text>
+            <text x="160" y="142" text-anchor="middle" class="lbl">YOLO, ACT, TensorRT</text>
+            <rect class="box" x="85" y="196" width="150" height="50" rx="8"/>
+            <text x="160" y="226" text-anchor="middle" font-size="14" font-weight="600">ESP32</text>
+            <rect class="box" x="85" y="286" width="150" height="46" rx="8"/>
+            <text x="160" y="306" text-anchor="middle" font-size="13">Motor drivers</text>
+            <text x="160" y="322" text-anchor="middle" class="lbl">my PCB · 2 × DRV8874</text>
+            <rect class="box" x="10" y="372" width="130" height="46" rx="8"/>
+            <text x="75" y="392" text-anchor="middle" font-size="13">Left motor</text>
+            <text x="75" y="408" text-anchor="middle" class="lbl">+ encoder</text>
+            <rect class="box" x="180" y="372" width="130" height="46" rx="8"/>
+            <text x="245" y="392" text-anchor="middle" font-size="13">Right motor</text>
+            <text x="245" y="408" text-anchor="middle" class="lbl">+ encoder</text>
+            <rect class="box" x="85" y="458" width="150" height="50" rx="8"/>
+            <text x="160" y="480" text-anchor="middle" font-size="13">3S LiPo</text>
+            <text x="160" y="496" text-anchor="middle" class="lbl">5200 mAh, fused</text>
+            <path class="wire" d="M75 56 V127 H85"/><text x="68" y="100" text-anchor="end" class="lbl">CSI</text>
+            <path class="wire" d="M235 127 H245 V56"/>
+            <path class="wire" d="M160 158 V196"/><text x="168" y="182" class="lbl">USB serial</text>
+            <path class="wire" d="M160 246 V286"/>
+            <path class="wire" d="M85 309 H75 V372"/>
+            <path class="wire" d="M235 309 H245 V372"/>
+            <path class="wire" d="M40 372 V221 H85"/>
+            <path class="wire" d="M280 372 V221 H235"/>
+            <path class="wire" d="M160 458 V332"/>
+          </svg>
           <ul class="legend">
             <li><i></i>Built and on the robot</li>
           </ul>
@@ -841,7 +996,6 @@
   <section id="next" style="padding-top: 2rem">
     <div class="wrap">
       <div class="head" data-reveal>
-        <p class="eyebrow">Next</p>
         <h2>What comes next.</h2>
       </div>
       <ol class="next-list" data-reveal>
@@ -969,12 +1123,6 @@ document.addEventListener('DOMContentLoaded', function () {
     .to('.stack-steps', { opacity: 1, y: 0, duration: 0.9 }, 0.45);
 
   // Section reveals in staggered batches
-  gsap.set('[data-reveal]', { y: 40 });
-  gsap.set('[data-media]', { scale: 0.94 });
-  ScrollTrigger.batch('[data-reveal]', {
-    start: 'top 88%', once: true,
-    onEnter: function (els) { gsap.to(els, { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: EASE, stagger: 0.07, overwrite: true }); }
-  });
 
   // Count-up numbers
   document.querySelectorAll('[data-count]').forEach(function (el) {
@@ -1063,7 +1211,7 @@ function init() {
   cam.position.set(36, 22, 47);
   cam.lookAt(0, 8, 0);
   const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(24, 40, 30); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x8fb0ff, 1.0); rim.position.set(-30, 18, -26); scene.add(rim);
+  const rim = new THREE.DirectionalLight(0xffc9a0, 0.9); rim.position.set(-30, 18, -26); scene.add(rim);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x202022, 0.35));
 
   const std = (color, roughness, metalness, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness, metalness }, extra || {}));
