@@ -504,6 +504,8 @@
   .ap-pcb p { margin: 1rem auto 0; font-size: clamp(1.15rem, 1.8vw, 1.55rem); color: #6E6E73; max-width: 34rem; line-height: 1.3; letter-spacing: -0.01em; }
   .ap-pcb-frame { margin: 3rem auto 0; max-width: 60rem; border-radius: 22px; overflow: hidden; background: #000; aspect-ratio: 1344 / 840; }
   .ap-pcb-frame video { width: 100%; height: 100%; object-fit: cover; }
+  .render3d { background: #fff; }
+  .render3d-frame { aspect-ratio: 4 / 3; max-width: 52rem; }
   @media (max-width: 820px) { .ap-pcb { padding: 5rem 0; } .ap-pcb-frame { border-radius: 16px; } }
 
   /* ===== Hero + scroll sequence ===== */
@@ -546,7 +548,6 @@
   .real p { margin: 1rem auto 0; font-size: clamp(1.1rem, 1.7vw, 1.45rem); color: #A1A1A6; max-width: 36rem; line-height: 1.35; }
   .real-frame { margin: 3rem auto 0; max-width: 64rem; border-radius: 22px; overflow: hidden; aspect-ratio: 16 / 9; background: #111; }
   .real-frame video { width: 100%; height: 100%; object-fit: cover; }
-  .render3d-frame { aspect-ratio: 4 / 3; max-width: 52rem; background: #000; }
 
   @media (max-width: 800px) {
     .hero-copy { padding-top: 4.5rem; }
@@ -895,11 +896,11 @@
     </div>
   </section>
 
-  <section class="real render3d" aria-labelledby="render3d-title">
+  <section class="ap-pcb render3d" aria-labelledby="render3d-title">
     <div class="wrap">
       <h2 id="render3d-title">Every part, modelled.</h2>
       <p>The chassis, my drive PCB from its KiCad files, the battery, the Jetson and the SO-101 arm, assembled in Blender.</p>
-      <div class="real-frame render3d-frame">
+      <div class="ap-pcb-frame render3d-frame">
         <video src="media/scrub-3d.mp4" poster="media/scrub-3d-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Rendered model of Scrub assembling layer by layer on a black studio floor, then the arm reaches down and picks up a sock"></video>
       </div>
     </div>
@@ -1132,35 +1133,45 @@ document.addEventListener('DOMContentLoaded', function () {
   var ctx = c.getContext('2d'), caps = [].slice.call(document.querySelectorAll('.cap')), bar = document.getElementById('seq-bar');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var dir = window.matchMedia('(max-width: 800px)').matches ? 'media/seq/s/' : 'media/seq/l/';
-  var imgs = new Array(N), cur = -1, want = 0, raf = 0;
+  var imgs = new Array(N), ok = new Array(N), target = 0, pos = 0, running = false, shown = -1, last = 0;
   function src(i) { return dir + 'f' + ('00' + i).slice(-3) + '.webp'; }
-  function ok(im) { return im && im.complete && im.naturalWidth; }
-  function load(i) { if (imgs[i]) return; var im = new Image(); im.decoding = 'async'; im.onload = function () { if (Math.abs(i - want) < 4) paint(true); }; im.src = src(i); imgs[i] = im; }
+  // Plain <img> frames: the browser decodes and evicts them itself, so memory stays bounded.
+  function load(i) {
+    if (i < 0 || i >= N || imgs[i]) return;
+    var im = new Image(); im.decoding = 'async'; imgs[i] = im;
+    im.onload = function () {
+      ok[i] = true;
+      if (im.decode) im.decode().catch(function () {});
+      if (Math.abs(i - pos) < 2 || shown < 0) draw(true);
+    };
+    im.src = src(i);
+  }
+  function nearest(i) {
+    if (ok[i]) return i;
+    for (var k = 1; k < N; k++) { if (ok[i - k]) return i - k; if (ok[i + k]) return i + k; }
+    return -1;
+  }
   function size() {
     var r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
-    c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); paint(true);
+    c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); draw(true);
   }
-  function pick(i) {
-    if (ok(imgs[i])) return imgs[i];
-    for (var k = 1; k < N; k++) { if (ok(imgs[i - k])) return imgs[i - k]; if (ok(imgs[i + k])) return imgs[i + k]; }
-    return null;
-  }
-  function paint(force) {
-    var i = Math.max(0, Math.min(N - 1, want));
-    if (i === cur && !force) return;
-    var im = pick(i); if (!im) return;
-    var cw = c.width, ch = c.height, sc = Math.min(cw / im.naturalWidth, ch / im.naturalHeight);
+  // One sharp frame at a time (no cross-fade, which ghosts moving parts).
+  function draw(force) {
+    var i = nearest(Math.round(Math.max(0, Math.min(N - 1, pos))));
+    if (i < 0 || (i === shown && !force)) return;
+    var im = imgs[i], cw = c.width, ch = c.height, sc = Math.min(cw / im.naturalWidth, ch / im.naturalHeight);
     var w = im.naturalWidth * sc, h = im.naturalHeight * sc;
-    ctx.clearRect(0, 0, cw, ch); ctx.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h); cur = i;
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(im, Math.round((cw - w) / 2), Math.round((ch - h) / 2), Math.round(w), Math.round(h));
+    shown = i;
   }
   function progress() {
     var r = seq.getBoundingClientRect(), span = seq.offsetHeight - window.innerHeight;
     return Math.max(0, Math.min(1, -r.top / Math.max(1, span)));
   }
-  function update() {
-    raf = 0;
-    var p = progress(); want = Math.round(p * (N - 1)); paint(false);
-    if (bar) bar.style.transform = 'scaleX(' + p + ')';
+  function ui(p) {
+    if (bar) bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
     caps.forEach(function (el) {
       var a = +el.dataset.a, b = +el.dataset.b, f = 0.025, o = 0;
       if (p >= a && p <= b) o = Math.min(1, (p - a) / f, (b - p) / f);
@@ -1169,12 +1180,29 @@ document.addEventListener('DOMContentLoaded', function () {
       el.setAttribute('aria-hidden', o < 0.5 ? 'true' : 'false');
     });
   }
+  function tick(now) {
+    var dt = Math.min(64, now - (last || now)); last = now;
+    var d = target - pos;
+    if (Math.abs(d) < 0.05) { pos = target; running = false; last = 0; }
+    else pos += d * (1 - Math.exp(-dt / 70));   // frame-rate independent ease toward the scroll position
+    draw(false); ui(pos / (N - 1));
+    var i = Math.round(pos); for (var k = -6; k <= 16; k++) load(i + k);
+    if (running) requestAnimationFrame(tick);
+  }
+  function onScroll() {
+    target = progress() * (N - 1);
+    if (!running) { running = true; requestAnimationFrame(tick); }
+  }
   if (reduce) { document.documentElement.classList.add('seq-static'); return; }
   document.documentElement.classList.add('seq-live');
-  load(0); for (var i = 0; i < N; i += 10) load(i); for (var j = 0; j < N; j++) load(j);
-  window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+  target = pos = progress() * (N - 1);
+  load(Math.round(pos)); load(0);
+  // coarse pass first (every 8th frame), then fill in, so any scroll position has something close
+  for (var s = 0; s < N; s += 8) load(s);
+  var fill = 0; (function more() { for (var n = 0; n < 12 && fill < N; fill++) if (!imgs[fill]) { load(fill); n++; } if (fill < N) setTimeout(more, 60); })();
+  window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', size);
-  size(); update();
+  size(); ui(pos / (N - 1));
 })();
 </script>
 </body>
