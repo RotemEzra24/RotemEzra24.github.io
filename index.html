@@ -607,7 +607,7 @@
       <div class="seq-sticky">
         <div class="seq-stage">
           <canvas id="seq-canvas" role="img" aria-label="Rendered model of Scrub assembling layer by layer: tracked chassis, deck, drive PCB, battery, raised deck with the Jetson Orin Nano, and the SO-101 arm, which then reaches down and picks a sock off the floor"></canvas>
-          <img class="seq-fallback" src="media/seq/l/f149.webp" alt="" aria-hidden="true">
+          <img class="seq-fallback" src="media/seq/l/f239.webp" alt="" aria-hidden="true">
         </div>
         <ol class="seq-caps">
           <li class="cap" data-a="0" data-b="0.13"><h2>Tracked chassis.</h2><p>Metal tank kit with two encoder gear motors at the front.</p></li>
@@ -1128,52 +1128,43 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <script>
 (function () {
-  var N = 150, seq = document.getElementById('seq'), c = document.getElementById('seq-canvas');
+  var N = 240, seq = document.getElementById('seq'), c = document.getElementById('seq-canvas');
   if (!seq || !c) return;
-  var ctx = c.getContext('2d', { alpha: true }), caps = [].slice.call(document.querySelectorAll('.cap')), bar = document.getElementById('seq-bar');
+  var ctx = c.getContext('2d', { alpha: false }), caps = [].slice.call(document.querySelectorAll('.cap')), bar = document.getElementById('seq-bar');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var dir = window.matchMedia('(max-width: 800px)').matches ? 'media/seq/s/' : 'media/seq/l/';
-  var frames = new Array(N), requested = new Array(N), target = 0, pos = 0, running = false, lastDrawn = -1;
+  var imgs = new Array(N), ok = new Array(N), target = 0, pos = 0, running = false, shown = -1, last = 0;
   function src(i) { return dir + 'f' + ('00' + i).slice(-3) + '.webp'; }
-  // Decode every frame off the main thread up front (ImageBitmap), so drawing never stalls on a decode.
-  var queue = [], active = 0, MAX = 6;
-  function enqueue(i) { if (i < 0 || i >= N || requested[i]) return; requested[i] = true; queue.push(i); pump(); }
-  function pump() {
-    while (active < MAX && queue.length) {
-      var i = queue.shift(); active++;
-      (function (i) {
-        fetch(src(i)).then(function (r) { return r.blob(); })
-          .then(function (b) { return window.createImageBitmap ? createImageBitmap(b) : new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.src = URL.createObjectURL(b); }); })
-          .then(function (bm) { frames[i] = bm; if (Math.abs(i - pos) < 3) draw(true); })
-          .catch(function () {})
-          .then(function () { active--; pump(); });
-      })(i);
-    }
+  // Plain <img> frames: the browser decodes and evicts them itself, so memory stays bounded.
+  function load(i) {
+    if (i < 0 || i >= N || imgs[i]) return;
+    var im = new Image(); im.decoding = 'async'; imgs[i] = im;
+    im.onload = function () {
+      ok[i] = true;
+      if (im.decode) im.decode().catch(function () {});
+      if (Math.abs(i - pos) < 2 || shown < 0) draw(true);
+    };
+    im.src = src(i);
   }
   function nearest(i) {
-    if (frames[i]) return i;
-    for (var k = 1; k < N; k++) { if (frames[i - k]) return i - k; if (frames[i + k]) return i + k; }
+    if (ok[i]) return i;
+    for (var k = 1; k < N; k++) { if (ok[i - k]) return i - k; if (ok[i + k]) return i + k; }
     return -1;
   }
   function size() {
     var r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
     c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); draw(true);
   }
-  function blit(im, alpha) {
-    var cw = c.width, ch = c.height, w0 = im.width || im.naturalWidth, h0 = im.height || im.naturalHeight;
-    var sc = Math.min(cw / w0, ch / h0), w = w0 * sc, h = h0 * sc;
-    ctx.globalAlpha = alpha; ctx.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h);
-  }
-  // Draw the two frames around the smoothed position and cross-fade between them, so motion stays fluid between rendered frames.
+  // One sharp frame at a time (no cross-fade, which ghosts moving parts).
   function draw(force) {
-    var f = Math.max(0, Math.min(N - 1, pos)), i0 = Math.floor(f), i1 = Math.min(N - 1, i0 + 1), t = f - i0;
-    var key = Math.round(f * 20);
-    if (key === lastDrawn && !force) return;
-    var a = nearest(i0); if (a < 0) return;
-    ctx.clearRect(0, 0, c.width, c.height);
-    if (t > 0.02 && frames[i1] && a === i0) { blit(frames[i0], 1); blit(frames[i1], t); }
-    else blit(frames[a], 1);
-    ctx.globalAlpha = 1; lastDrawn = key;
+    var i = nearest(Math.round(Math.max(0, Math.min(N - 1, pos))));
+    if (i < 0 || (i === shown && !force)) return;
+    var im = imgs[i], cw = c.width, ch = c.height, sc = Math.min(cw / im.naturalWidth, ch / im.naturalHeight);
+    var w = im.naturalWidth * sc, h = im.naturalHeight * sc;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cw, ch);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(im, Math.round((cw - w) / 2), Math.round((ch - h) / 2), Math.round(w), Math.round(h));
+    shown = i;
   }
   function progress() {
     var r = seq.getBoundingClientRect(), span = seq.offsetHeight - window.innerHeight;
@@ -1189,13 +1180,13 @@ document.addEventListener('DOMContentLoaded', function () {
       el.setAttribute('aria-hidden', o < 0.5 ? 'true' : 'false');
     });
   }
-  function tick() {
+  function tick(now) {
+    var dt = Math.min(64, now - (last || now)); last = now;
     var d = target - pos;
-    if (Math.abs(d) < 0.01) { pos = target; running = false; }
-    else pos += d * 0.16;                       // ease toward the scroll position every frame
+    if (Math.abs(d) < 0.05) { pos = target; running = false; last = 0; }
+    else pos += d * (1 - Math.exp(-dt / 70));   // frame-rate independent ease toward the scroll position
     draw(false); ui(pos / (N - 1));
-    // fetch the frames just ahead of where we are first
-    var i = Math.round(pos); for (var k = -4; k <= 12; k++) enqueue(i + k);
+    var i = Math.round(pos); for (var k = -6; k <= 16; k++) load(i + k);
     if (running) requestAnimationFrame(tick);
   }
   function onScroll() {
@@ -1204,10 +1195,13 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   if (reduce) { document.documentElement.classList.add('seq-static'); return; }
   document.documentElement.classList.add('seq-live');
-  enqueue(0); for (var s = 0; s < N; s += 6) enqueue(s); for (var j = 0; j < N; j++) enqueue(j);
+  target = pos = progress() * (N - 1);
+  load(Math.round(pos)); load(0);
+  // coarse pass first (every 8th frame), then fill in, so any scroll position has something close
+  for (var s = 0; s < N; s += 8) load(s);
+  var fill = 0; (function more() { for (var n = 0; n < 12 && fill < N; fill++) if (!imgs[fill]) { load(fill); n++; } if (fill < N) setTimeout(more, 60); })();
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', size);
-  target = pos = progress() * (N - 1);
   size(); ui(pos / (N - 1));
 })();
 </script>
