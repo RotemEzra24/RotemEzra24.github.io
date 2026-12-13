@@ -498,6 +498,13 @@
   .tag, .band .tag { text-transform: none; letter-spacing: 0; }
   .rail-label { text-transform: none; }
 
+  /* PCB tile */
+  .ap-pcb { background: #F5F5F7; text-align: center; padding: 7rem 0; }
+  .ap-pcb h2 { font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -0.03em; line-height: 1.05; }
+  .ap-pcb p { margin: 1rem auto 0; font-size: clamp(1.15rem, 1.8vw, 1.55rem); color: #6E6E73; max-width: 34rem; line-height: 1.3; letter-spacing: -0.01em; }
+  .ap-pcb-frame { margin: 3rem auto 0; max-width: 60rem; border-radius: 22px; overflow: hidden; background: #000; aspect-ratio: 1344 / 840; }
+  .ap-pcb-frame video { width: 100%; height: 100%; object-fit: cover; }
+  @media (max-width: 820px) { .ap-pcb { padding: 5rem 0; } .ap-pcb-frame { border-radius: 16px; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
     .card:hover, .btn:hover { transform: none; }
@@ -890,6 +897,16 @@
           </details>
         </div>
       </article>
+    </div>
+  </section>
+
+  <section class="ap-pcb" aria-labelledby="ap-pcb-title">
+    <div class="wrap">
+      <h2 id="ap-pcb-title">My own drive PCB.</h2>
+      <p>84 × 51 mm. The ESP32 plugs straight in, two DRV8874 motor drivers, battery and current sensing.</p>
+      <div class="ap-pcb-frame">
+        <video src="media/05-pcb-spin.mp4" poster="media/05-pcb-spin-poster.jpg" muted loop playsinline autoplay aria-label="3D render of the drive board turning in place: ESP32 dev board in two socket rows, two green six-way screw terminals, yellow XT60 battery connector"></video>
+      </div>
     </div>
   </section>
 
