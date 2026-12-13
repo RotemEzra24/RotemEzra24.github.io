@@ -546,6 +546,7 @@
   .real p { margin: 1rem auto 0; font-size: clamp(1.1rem, 1.7vw, 1.45rem); color: #A1A1A6; max-width: 36rem; line-height: 1.35; }
   .real-frame { margin: 3rem auto 0; max-width: 64rem; border-radius: 22px; overflow: hidden; aspect-ratio: 16 / 9; background: #111; }
   .real-frame video { width: 100%; height: 100%; object-fit: cover; }
+  .render3d-frame { aspect-ratio: 4 / 3; max-width: 52rem; background: #000; }
 
   @media (max-width: 800px) {
     .hero-copy { padding-top: 4.5rem; }
@@ -560,18 +561,6 @@
     .real { padding: 5rem 0; }
     .real-frame { border-radius: 16px; }
   }
-
-  /* ===== Dark hero (cinematic render) ===== */
-  .hero { background: #000; color: #F5F5F7; }
-  .hero .eyebrow { color: #F56300; }
-  .hero h1 { color: #F5F5F7; }
-  .hero .lede { color: #F5F5F7; }
-  .hero .more-link { color: #2997FF; }
-  .cap h2 { color: #F5F5F7; }
-  .cap p { color: #A1A1A6; }
-  .seq-bar { background: #333336; }
-  .seq-bar span { background: #F5F5F7; }
-  .real { background: #0B0B0C; border-top: 1px solid #1C1C1E; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
     .card:hover, .btn:hover { transform: none; }
@@ -607,7 +596,7 @@
       <div class="seq-sticky">
         <div class="seq-stage">
           <canvas id="seq-canvas" role="img" aria-label="Rendered model of Scrub assembling layer by layer: tracked chassis, deck, drive PCB, battery, raised deck with the Jetson Orin Nano, and the SO-101 arm, which then reaches down and picks a sock off the floor"></canvas>
-          <img class="seq-fallback" src="media/seq/l/f239.webp" alt="" aria-hidden="true">
+          <img class="seq-fallback" src="media/seq/l/f149.webp" alt="" aria-hidden="true">
         </div>
         <ol class="seq-caps">
           <li class="cap" data-a="0" data-b="0.13"><h2>Tracked chassis.</h2><p>Metal tank kit with two encoder gear motors at the front.</p></li>
@@ -906,6 +895,16 @@
     </div>
   </section>
 
+  <section class="real render3d" aria-labelledby="render3d-title">
+    <div class="wrap">
+      <h2 id="render3d-title">Every part, modelled.</h2>
+      <p>The chassis, my drive PCB from its KiCad files, the battery, the Jetson and the SO-101 arm, assembled in Blender.</p>
+      <div class="real-frame render3d-frame">
+        <video src="media/scrub-3d.mp4" poster="media/scrub-3d-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Rendered model of Scrub assembling layer by layer on a black studio floor, then the arm reaches down and picks up a sock"></video>
+      </div>
+    </div>
+  </section>
+
   <!-- System -->
   <section id="system">
     <div class="wrap">
@@ -1128,50 +1127,40 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <script>
 (function () {
-  var N = 240, seq = document.getElementById('seq'), c = document.getElementById('seq-canvas');
+  var N = 150, seq = document.getElementById('seq'), c = document.getElementById('seq-canvas');
   if (!seq || !c) return;
-  var ctx = c.getContext('2d', { alpha: false }), caps = [].slice.call(document.querySelectorAll('.cap')), bar = document.getElementById('seq-bar');
+  var ctx = c.getContext('2d'), caps = [].slice.call(document.querySelectorAll('.cap')), bar = document.getElementById('seq-bar');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var dir = window.matchMedia('(max-width: 800px)').matches ? 'media/seq/s/' : 'media/seq/l/';
-  var imgs = new Array(N), ok = new Array(N), target = 0, pos = 0, running = false, shown = -1, last = 0;
+  var imgs = new Array(N), cur = -1, want = 0, raf = 0;
   function src(i) { return dir + 'f' + ('00' + i).slice(-3) + '.webp'; }
-  // Plain <img> frames: the browser decodes and evicts them itself, so memory stays bounded.
-  function load(i) {
-    if (i < 0 || i >= N || imgs[i]) return;
-    var im = new Image(); im.decoding = 'async'; imgs[i] = im;
-    im.onload = function () {
-      ok[i] = true;
-      if (im.decode) im.decode().catch(function () {});
-      if (Math.abs(i - pos) < 2 || shown < 0) draw(true);
-    };
-    im.src = src(i);
-  }
-  function nearest(i) {
-    if (ok[i]) return i;
-    for (var k = 1; k < N; k++) { if (ok[i - k]) return i - k; if (ok[i + k]) return i + k; }
-    return -1;
-  }
+  function ok(im) { return im && im.complete && im.naturalWidth; }
+  function load(i) { if (imgs[i]) return; var im = new Image(); im.decoding = 'async'; im.onload = function () { if (Math.abs(i - want) < 4) paint(true); }; im.src = src(i); imgs[i] = im; }
   function size() {
     var r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
-    c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); draw(true);
+    c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); paint(true);
   }
-  // One sharp frame at a time (no cross-fade, which ghosts moving parts).
-  function draw(force) {
-    var i = nearest(Math.round(Math.max(0, Math.min(N - 1, pos))));
-    if (i < 0 || (i === shown && !force)) return;
-    var im = imgs[i], cw = c.width, ch = c.height, sc = Math.min(cw / im.naturalWidth, ch / im.naturalHeight);
+  function pick(i) {
+    if (ok(imgs[i])) return imgs[i];
+    for (var k = 1; k < N; k++) { if (ok(imgs[i - k])) return imgs[i - k]; if (ok(imgs[i + k])) return imgs[i + k]; }
+    return null;
+  }
+  function paint(force) {
+    var i = Math.max(0, Math.min(N - 1, want));
+    if (i === cur && !force) return;
+    var im = pick(i); if (!im) return;
+    var cw = c.width, ch = c.height, sc = Math.min(cw / im.naturalWidth, ch / im.naturalHeight);
     var w = im.naturalWidth * sc, h = im.naturalHeight * sc;
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cw, ch);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(im, Math.round((cw - w) / 2), Math.round((ch - h) / 2), Math.round(w), Math.round(h));
-    shown = i;
+    ctx.clearRect(0, 0, cw, ch); ctx.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h); cur = i;
   }
   function progress() {
     var r = seq.getBoundingClientRect(), span = seq.offsetHeight - window.innerHeight;
     return Math.max(0, Math.min(1, -r.top / Math.max(1, span)));
   }
-  function ui(p) {
-    if (bar) bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+  function update() {
+    raf = 0;
+    var p = progress(); want = Math.round(p * (N - 1)); paint(false);
+    if (bar) bar.style.transform = 'scaleX(' + p + ')';
     caps.forEach(function (el) {
       var a = +el.dataset.a, b = +el.dataset.b, f = 0.025, o = 0;
       if (p >= a && p <= b) o = Math.min(1, (p - a) / f, (b - p) / f);
@@ -1180,29 +1169,12 @@ document.addEventListener('DOMContentLoaded', function () {
       el.setAttribute('aria-hidden', o < 0.5 ? 'true' : 'false');
     });
   }
-  function tick(now) {
-    var dt = Math.min(64, now - (last || now)); last = now;
-    var d = target - pos;
-    if (Math.abs(d) < 0.05) { pos = target; running = false; last = 0; }
-    else pos += d * (1 - Math.exp(-dt / 70));   // frame-rate independent ease toward the scroll position
-    draw(false); ui(pos / (N - 1));
-    var i = Math.round(pos); for (var k = -6; k <= 16; k++) load(i + k);
-    if (running) requestAnimationFrame(tick);
-  }
-  function onScroll() {
-    target = progress() * (N - 1);
-    if (!running) { running = true; requestAnimationFrame(tick); }
-  }
   if (reduce) { document.documentElement.classList.add('seq-static'); return; }
   document.documentElement.classList.add('seq-live');
-  target = pos = progress() * (N - 1);
-  load(Math.round(pos)); load(0);
-  // coarse pass first (every 8th frame), then fill in, so any scroll position has something close
-  for (var s = 0; s < N; s += 8) load(s);
-  var fill = 0; (function more() { for (var n = 0; n < 12 && fill < N; fill++) if (!imgs[fill]) { load(fill); n++; } if (fill < N) setTimeout(more, 60); })();
-  window.addEventListener('scroll', onScroll, { passive: true });
+  load(0); for (var i = 0; i < N; i += 10) load(i); for (var j = 0; j < N; j++) load(j);
+  window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
   window.addEventListener('resize', size);
-  size(); ui(pos / (N - 1));
+  size(); update();
 })();
 </script>
 </body>
