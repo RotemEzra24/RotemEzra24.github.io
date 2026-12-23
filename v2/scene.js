@@ -161,14 +161,14 @@ async function start() {
   const rel = (r, a, b, h, ta, tb, th) => { const c = Math.cos(r.th), s = Math.sin(r.th), f = (u, v) => [r.x + c * u - s * v, r.y + s * u + c * v]; return look(...f(a, b), h, ...f(ta, tb), th); };
   let W = 1, H = 1, port = false;
   const wide = k => port ? k * 1.85 : k;
-  const roomy = k => port ? k * 2.15 : k;
+  const roomy = k => port ? k * 2.7 : k;
   const VIEWS = [   // from this scroll position on: camera, field of view, sideways shift of the picture (share of the width)
-    { s: 0, v: () => phone, fov: 0, dx: 0 },
-    { s: .27, v: () => look(-.05, 1.0, roomy(1.95), -.95, -.95, 0), fov: 46, dx: .1 },
-    { s: .36, v: r => rel(r, -.8 * wide(1), .42, .52, .32, 0, .06), fov: 40, dx: .1 },
-    { s: .46, v: r => rel(r, .82 * wide(1), -.98 * wide(1), .5, .17, 0, .13), fov: 34, dx: .14 },
-    { s: .585, v: r => rel(r, -.35, .95 * wide(1), .62, .28, 0, .13), fov: 40, dx: .12 },
-    { s: .685, v: () => look(.1, 1.0, roomy(2.35), -1.05, -.95, 0), fov: 46, dx: .06 },
+    { s: 0, v: () => phone, fov: 0, dx: 0 },                             // up: how far the picture sits above the middle on a phone (share of the height); the strip under the page header stays free (--clear)
+    { s: .27, v: () => look(-.05, 1.0, roomy(1.95), -.95, -.95, 0), fov: 46, dx: .1, up: .07 },
+    { s: .36, v: r => rel(r, -.8 * wide(1), .42, .52, .32, 0, .06), fov: 40, dx: .1, up: .07 },
+    { s: .46, v: r => rel(r, .82 * wide(1), -.98 * wide(1), .5, .17, 0, .13), fov: 34, dx: .14, up: .07 },
+    { s: .585, v: r => rel(r, -.35, .95 * wide(1), .62, .28, 0, .13), fov: 40, dx: .12, up: .06 },
+    { s: .685, v: () => look(.1, 1.0, roomy(2.35), -1.05, -.95, 0), fov: 46, dx: .06, up: .07 },
     { s: .845, v: r => rel(r, .95 * wide(1), -1.2 * wide(1), .62, .06, 0, .27), fov: 32, dx: 0 },
     { s: 1.01, v: r => rel(r, 1.3 * wide(1), -.8 * wide(1), .6, .06, 0, .27), fov: 32, dx: 0 }];
   const HOLD = [.13, .035, .04, .085, .035, .1, .04, 0];                    // how long a view stays before moving on
@@ -185,7 +185,7 @@ async function start() {
       const an = a0 + da * k, ra = mix(Math.hypot(ax, ay), Math.hypot(bx, by), k); cam.position.set(t.x + ra * Math.cos(an), t.y + ra * Math.sin(an), mix(A.p.z, B.p.z, k)); cam.lookAt(t);
     }
     const fa = a.fov || phoneFov(), fb = b.fov || phoneFov(); cam.fov = 2 * Math.atan(mix(Math.tan(fa * D / 2), Math.tan(fb * D / 2), k)) / D;
-    const px = ph.x / W - .5, py = .5 - ph.y / H, dx = mix(i ? (port ? 0 : a.dx) : px, port ? 0 : b.dx, k), dy = mix(i ? (port ? .12 : 0) : py, port ? .12 : 0, k);
+    const px = ph.x / W - .5, py = .5 - ph.y / H, dx = mix(i ? (port ? 0 : a.dx) : px, port ? 0 : b.dx, k), dy = mix(i ? (port ? a.up ?? .12 : 0) : py, port ? b.up ?? .12 : 0, k);
     cam.setViewOffset(W, H, -dx * W, dy * H, W, H);
   }
 
@@ -210,7 +210,7 @@ async function start() {
     sockMeshes.forEach(m => m.visible = dark > .02 && out > .02); F.sock.transparent = dark * out < 1; F.sock.opacity = dark * out; M.sock.opacity = dark * out;
     M.path.opacity = dark * out * .9; path.visible = path.visible && M.path.opacity > .01;
     // sock brackets: from the moment Scrub had each one on its map
-    run.socks.forEach((k, i) => { const on = ss(k.found, k.found + .004, w) * (w < k.hold - .012 ? 1 : 0) * ss(.13, .15, s) * out * Math.max(1 - ss(.35, .37, s), ss(.685, .7, s)); const p = screen(sockMeshes[i].position); show(tags[i], p[2] ? on : 0); tags[i].style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; });
+    run.socks.forEach((k, i) => { const on = ss(k.found, k.found + .004, w) * (w < k.hold - .012 ? 1 : 0) * ss(.13, .15, s) * out * Math.max(1 - ss(.35, .37, s), ss(.685, .7, s)); const p = screen(sockMeshes[i].position); show(tags[i], p[2] ? on : 0); tags[i].classList.toggle('flip', p[0] > W - 115); tags[i].style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; });
     caps.forEach(c => { const o = c.a <= 0 ? 1 - ss(c.b - .03, c.b, s) : ss(c.a, c.a + .02, s) * (1 - ss(c.b - .02, c.b, s)); show(c.e, o); c.e.style.setProperty('--y', `${(1 - ss(c.a, c.a + .03, s)) * (c.a > 0 ? 26 : 0) - ss(c.b - .03, c.b, s) * 26}px`); });
     show($('#count'), ss(.25, .28, s) * out); count.forEach((e, i) => e.classList.toggle('in', w >= run.socks[i].drop + .006));
     // part names with leader lines
@@ -229,7 +229,8 @@ async function start() {
   // four socks in the repeat part: it gets more of the page than its share
   const X0 = .69, X1 = .80, EXTRA = .16;
   const target = () => { const u = clamp((scrollY - sec.offsetTop) / Math.max(1, sec.offsetHeight - innerHeight)) / (1 - EXTRA), e = EXTRA / (1 - EXTRA), r = X1 - X0 + e; return clamp(u < X0 ? u : u < X0 + r ? X0 + (u - X0) / r * (X1 - X0) : u - e); };
-  function tick() { raf = 0; const t = target(); if (sec.getBoundingClientRect().bottom < -50 && cur === t) return; cur = cur < 0 || reduce ? t : cur + (t - cur) * .16; if (Math.abs(t - cur) < .00004) cur = t; frame(cur); if (cur !== t) kick(); }
+  let last = 0;                                                            // eased by time, not by frame: a slow phone keeps up with the finger
+  function tick(now) { raf = 0; const t = target(), dt = Math.min(250, Math.max(8, now - last || 16)); last = now; if (sec.getBoundingClientRect().bottom < -50 && cur === t) return; cur = cur < 0 || reduce ? t : cur + (t - cur) * (1 - Math.exp(-dt / 95)); if (Math.abs(t - cur) < .00004) cur = t; frame(cur); if (cur !== t) kick(); }
   const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
   function size() { W = host.clientWidth; H = host.clientHeight; port = W / H < .85; ph = photo(); gl.setSize(W, H, false); cam.aspect = W / H; lines.forEach(m => m.resolution.set(W, H)); cur = -1; kick(); }
   gl.domElement.setAttribute('aria-hidden', 'true'); host.insertBefore(gl.domElement, host.querySelector('#leaders'));
